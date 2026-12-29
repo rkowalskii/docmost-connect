@@ -1,0 +1,25 @@
+name: Docmost release watch
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          latest=$(gh api repos/docmost/docmost/releases/latest --jq .tag_name)
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if grep -Fq "DOCUMENT_CONTRACT_VERSION = \"${latest#v}\"" src/docmost_connect/prosemirror.py; then exit 0; fi
+          title="Check compatibility with Docmost $latest"
+          if ! gh issue list --state all --search "$title in:title" --json title --jq '.[].title' | grep -Fxq "$title"; then
+            gh issue create --title "$title" --body "Review the upstream editor and API changes and run integration tests before updating the contract."
+          fi

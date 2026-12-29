@@ -1,0 +1,292 @@
+{
+  "catalog_version": "1.0.0",
+  "document_contract_version": "0.98.2",
+  "purpose": "Reusable full-document ProseMirror JSON patterns for native Docmost formatting.",
+  "rules": [
+    "Use Markdown unless native Docmost formatting is required.",
+    "Treat every document as a source of fragments: copy only the nodes or marks needed.",
+    "Replace every declared placeholder before validation.",
+    "Never copy attrs.id values from examples into an existing page; preserve IDs read from that page.",
+    "Missing IDs on new paragraph, heading and transclusionSource nodes are intentional and assigned by the gateway.",
+    "Do not create comment, mention, attachment, base or transclusion references without real upstream identifiers."
+  ],
+  "patterns": [
+    {
+      "id": "dynamic-links",
+      "title": "Page reports and preview links",
+      "use_when": "Display a label report, recent pages and preview links.",
+      "placeholders": [],
+      "cautions": ["Use public preview URLs only."],
+      "document": {"type":"doc","content":[
+        {"type":"itemsByLabel","attrs":{"labels":["docs"]}},
+        {"type":"recentlyUpdated","attrs":{"limit":10}},
+        {"type":"linkCard","attrs":{"url":"https://example.org"}},
+        {"type":"paragraph","content":[{"type":"linkMention","attrs":{"url":"https://example.org"}}]}
+      ]}
+    },
+    {
+      "id": "integration-link-preservation",
+      "category": "structure",
+      "title": "Integration card and mention preservation",
+      "use_when": "An existing page contains integration cards or mentions that must survive a JSON edit.",
+      "placeholders": [],
+      "cautions": ["Preserve existing URLs/providers; these nodes do not provision integrations or grant provider access."],
+      "document": {"type": "doc", "content": [
+        {"type": "integrationCard", "attrs": {"url": "https://github.com/docmost/docmost", "provider": "github"}},
+        {"type": "paragraph", "content": [
+          {"type": "integrationMention", "attrs": {"url": "https://github.com/docmost/docmost", "provider": "github"}},
+          {"type": "text", "text": "Docmost", "marks": [{"type": "link", "attrs": {"href": "https://docmost.com", "integrationProvider": null}}]}
+        ]}
+      ]}
+    },
+    {
+      "id": "tabs-and-sorted-subpages",
+      "category": "structure",
+      "title": "Tabs and sorted subpages",
+      "use_when": "Alternative sections need tabs, followed by a sorted child-page list.",
+      "placeholders": [],
+      "cautions": ["Preserve existing tab IDs; new tab IDs are assigned by the gateway. Each tab contains one label and one panel."],
+      "document": {"type": "doc", "content": [
+        {"type": "tabs", "content": [
+          {"type": "tab", "content": [
+            {"type": "tabLabel", "content": [{"type": "text", "text": "Описание"}]},
+            {"type": "tabPanel", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Содержание вкладки"}]}]}
+          ]}
+        ]},
+        {"type": "subpages", "attrs": {"sortBy": "title-asc"}}
+      ]}
+    },
+    {
+      "id": "footnotes",
+      "category": "structure",
+      "title": "Footnote references and definitions",
+      "use_when": "The page needs native Docmost footnotes.",
+      "placeholders": [],
+      "cautions": ["Keep matching data-id values on the reference and definition."],
+      "document": {"type": "doc", "content": [
+        {"type": "paragraph", "content": [
+          {"type": "text", "text": "Statement"},
+          {"type": "footnoteReference", "attrs": {"class": "footnote-ref", "data-id": "note-1", "referenceNumber": "1", "href": "#fn:1"}}
+        ]},
+        {"type": "footnotes", "attrs": {"class": "footnotes"}, "content": [
+          {"type": "footnote", "attrs": {"id": "fn:1", "data-id": "note-1"}, "content": [
+            {"type": "paragraph", "content": [{"type": "text", "text": "Source details"}]}
+          ]}
+        ]}
+      ]}
+    },
+    {
+      "id": "typography-rich-inline",
+      "category": "typography",
+      "title": "Typography, alignment and inline marks",
+      "use_when": "A page needs hierarchy, emphasis, color, highlighting, alignment or inline semantic atoms.",
+      "placeholders": ["INTERNAL_PAGE_URL", "MENTION_ID", "ENTITY_ID", "COMMENT_ID"],
+      "cautions": ["The comment and mention examples are preservation templates; use only with identifiers already returned by Docmost."],
+      "document": {
+        "type": "doc",
+        "content": [
+          {"type": "heading", "attrs": {"level": 1, "indent": 0, "textAlign": "center"}, "content": [{"type": "text", "text": "Выразительный заголовок", "marks": [{"type": "bold"}]}]},
+          {"type": "paragraph", "attrs": {"indent": 0, "textAlign": "justify"}, "content": [
+            {"type": "text", "text": "Жирный", "marks": [{"type": "bold"}]}, {"type": "text", "text": ", "},
+            {"type": "text", "text": "курсив", "marks": [{"type": "italic"}]}, {"type": "text", "text": ", "},
+            {"type": "text", "text": "зачёркнутый", "marks": [{"type": "strike"}]}, {"type": "text", "text": ", "},
+            {"type": "text", "text": "подчёркнутый", "marks": [{"type": "underline"}]}, {"type": "text", "text": ", "},
+            {"type": "text", "text": "код", "marks": [{"type": "code"}]}, {"type": "hardBreak"},
+            {"type": "text", "text": "маркер", "marks": [{"type": "highlight", "attrs": {"color": "#fef3c7", "colorName": "yellow"}}]}, {"type": "text", "text": " и "},
+            {"type": "text", "text": "цветной текст", "marks": [{"type": "textStyle", "attrs": {"color": "#7c3aed"}}]}, {"type": "text", "text": ", H"},
+            {"type": "text", "text": "2", "marks": [{"type": "subscript"}]}, {"type": "text", "text": "O и x"},
+            {"type": "text", "text": "2", "marks": [{"type": "superscript"}]}]},
+          {"type": "paragraph", "attrs": {"indent": 1, "textAlign": "left"}, "content": [
+            {"type": "text", "text": "Внутренняя ссылка", "marks": [{"type": "link", "attrs": {"href": "INTERNAL_PAGE_URL", "target": "_blank", "rel": "noopener noreferrer nofollow", "class": null, "title": null, "internal": true}}]},
+            {"type": "text", "text": " · "},
+            {"type": "mention", "attrs": {"id": "MENTION_ID", "label": "Упоминание", "entityType": "user", "entityId": "ENTITY_ID", "slugId": null, "creatorId": null, "anchorId": null}},
+            {"type": "text", "text": " · "}, {"type": "status", "attrs": {"text": "В работе", "color": "blue"}},
+            {"type": "text", "text": " · формула "}, {"type": "mathInline", "attrs": {"text": "E=mc^2"}}]},
+          {"type": "paragraph", "attrs": {"indent": 0, "textAlign": "right"}, "content": [{"type": "text", "text": "Существующий комментарий", "marks": [{"type": "comment", "attrs": {"commentId": "COMMENT_ID", "resolved": false}}]}]}
+        ]
+      }
+    },
+    {
+      "id": "lists-quotes-code-math",
+      "category": "structure",
+      "title": "Quotes, lists, tasks, code and formulas",
+      "use_when": "A page needs scannable steps, checklists, quotations or technical material.",
+      "placeholders": [],
+      "cautions": [],
+      "document": {"type": "doc", "content": [
+        {"type": "blockquote", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Ключевая мысль или цитата."}]}]},
+        {"type": "bulletList", "content": [
+          {"type": "listItem", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Первый тезис"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Второй тезис"}]}]}
+        ]},
+        {"type": "orderedList", "attrs": {"start": 1, "type": null}, "content": [
+          {"type": "listItem", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Подготовить"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Проверить"}]}]}
+        ]},
+        {"type": "taskList", "content": [
+          {"type": "taskItem", "attrs": {"checked": true}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Готово"}]}]},
+          {"type": "taskItem", "attrs": {"checked": false}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Следующий шаг"}]}]}
+        ]},
+        {"type": "codeBlock", "attrs": {"language": "python"}, "content": [{"type": "text", "text": "def answer():\n    return 42"}]},
+        {"type": "mathBlock", "attrs": {"text": "\\int_0^1 x^2 \\, dx = \\frac{1}{3}"}},
+        {"type": "horizontalRule"}
+      ]}
+    },
+    {
+      "id": "callouts-and-details",
+      "category": "structure",
+      "title": "Callouts and collapsible details",
+      "use_when": "Warnings, notes, decisions or optional detail should stand apart from the main flow.",
+      "placeholders": [],
+      "cautions": [],
+      "document": {"type": "doc", "content": [
+        {"type": "callout", "attrs": {"type": "info", "icon": "💡"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Контекст, который полезно увидеть сразу."}]}]},
+        {"type": "callout", "attrs": {"type": "success", "icon": "✓"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Подтверждённый результат."}]}]},
+        {"type": "callout", "attrs": {"type": "warning", "icon": "⚠"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Риск или ограничение."}]}]},
+        {"type": "details", "attrs": {"open": false}, "content": [
+          {"type": "detailsSummary", "content": [{"type": "text", "text": "Показать технические детали", "marks": [{"type": "bold"}]}]},
+          {"type": "detailsContent", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Скрываемый контекст не перегружает основную страницу."}]}]}
+        ]}
+      ]}
+    },
+    {
+      "id": "comparison-table",
+      "category": "data",
+      "title": "Comparison table with colored cells",
+      "use_when": "Several options or statuses need an exact row-and-column comparison.",
+      "placeholders": [],
+      "cautions": [],
+      "document": {"type": "doc", "content": [
+        {"type": "table", "content": [
+          {"type": "tableRow", "content": [
+            {"type": "tableHeader", "attrs": {"colspan": 1, "rowspan": 1, "colwidth": null, "align": "left", "backgroundColor": "#ede9fe", "backgroundColorName": "purple"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Вариант", "marks": [{"type": "bold"}]}]}]},
+            {"type": "tableHeader", "attrs": {"colspan": 1, "rowspan": 1, "colwidth": null, "align": "center", "backgroundColor": "#ede9fe", "backgroundColorName": "purple"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Статус", "marks": [{"type": "bold"}]}]}]}
+          ]},
+          {"type": "tableRow", "content": [
+            {"type": "tableCell", "attrs": {"colspan": 1, "rowspan": 1, "colwidth": null, "align": "left", "backgroundColor": null, "backgroundColorName": null}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Основной"}]}]},
+            {"type": "tableCell", "attrs": {"colspan": 1, "rowspan": 1, "colwidth": null, "align": "center", "backgroundColor": "#dcfce7", "backgroundColorName": "green"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "status", "attrs": {"text": "Принят", "color": "green"}}]}]}
+          ]}
+        ]}
+      ]}
+    },
+    {
+      "id": "columns-dashboard",
+      "category": "layout",
+      "title": "Two-column dashboard",
+      "use_when": "Two related streams of information should be visible side by side.",
+      "placeholders": [],
+      "cautions": ["Use columns sparingly because narrow screens stack or compress their content."],
+      "document": {"type": "doc", "content": [
+        {"type": "columns", "attrs": {"layout": "two_left_sidebar", "widthMode": "wide"}, "content": [
+          {"type": "column", "attrs": {"width": 33}, "content": [
+            {"type": "heading", "attrs": {"level": 3, "indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Навигация"}]},
+            {"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "status", "attrs": {"text": "Фокус", "color": "purple"}}]}
+          ]},
+          {"type": "column", "attrs": {"width": 67}, "content": [
+            {"type": "heading", "attrs": {"level": 2, "indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Главное"}]},
+            {"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Основной материал страницы."}]}
+          ]}
+        ]}
+      ]}
+    },
+    {
+      "id": "media-gallery",
+      "category": "media",
+      "title": "Image, video, audio and PDF",
+      "use_when": "Uploaded Docmost attachments should be embedded as native media.",
+      "placeholders": ["IMAGE_URL", "IMAGE_ATTACHMENT_ID", "VIDEO_URL", "VIDEO_ATTACHMENT_ID", "AUDIO_URL", "AUDIO_ATTACHMENT_ID", "PDF_URL", "PDF_ATTACHMENT_ID"],
+      "cautions": ["Upload files first and use the URLs and attachment IDs returned by Docmost."],
+      "document": {"type": "doc", "content": [
+        {"type": "image", "attrs": {"src": "IMAGE_URL", "alt": "Описание изображения", "attachmentId": "IMAGE_ATTACHMENT_ID", "width": 720, "height": 405, "align": "center", "size": 123456, "aspectRatio": 1.7778, "placeholder": null}},
+        {"type": "video", "attrs": {"src": "VIDEO_URL", "alt": "Демонстрация", "attachmentId": "VIDEO_ATTACHMENT_ID", "width": 720, "height": 405, "size": 234567, "align": "center", "aspectRatio": 1.7778, "placeholder": null}},
+        {"type": "audio", "attrs": {"src": "AUDIO_URL", "attachmentId": "AUDIO_ATTACHMENT_ID", "size": 345678, "placeholder": null}},
+        {"type": "pdf", "attrs": {"src": "PDF_URL", "name": "document.pdf", "attachmentId": "PDF_ATTACHMENT_ID", "size": 456789, "width": 720, "height": 960, "placeholder": null}}
+      ]}
+    },
+    {
+      "id": "external-embeds-and-files",
+      "category": "media",
+      "title": "YouTube, generic embeds and file attachments",
+      "use_when": "External media or a downloadable file should appear in the page.",
+      "placeholders": ["YOUTUBE_URL", "EMBED_URL", "ATTACHMENT_URL", "ATTACHMENT_ID"],
+      "cautions": ["Use providers allowed by the Docmost deployment and real attachment metadata."],
+      "document": {"type": "doc", "content": [
+        {"type": "youtube", "attrs": {"src": "YOUTUBE_URL", "start": 0, "width": 720, "height": 405}},
+        {"type": "embed", "attrs": {"src": "EMBED_URL", "provider": "generic", "align": "center", "width": 720, "height": 405}},
+        {"type": "attachment", "attrs": {"url": "ATTACHMENT_URL", "name": "brief.pdf", "mime": "application/pdf", "attachmentId": "ATTACHMENT_ID", "size": 456789, "placeholder": null}}
+      ]}
+    },
+    {
+      "id": "diagram-and-whiteboard",
+      "category": "media",
+      "title": "Draw.io and Excalidraw diagrams",
+      "use_when": "A native diagram or whiteboard attachment already exists in Docmost.",
+      "placeholders": ["DRAWIO_URL", "DRAWIO_ATTACHMENT_ID", "EXCALIDRAW_URL", "EXCALIDRAW_ATTACHMENT_ID"],
+      "cautions": ["These nodes reference existing Docmost attachments; they do not create diagram source files."],
+      "document": {"type": "doc", "content": [
+        {"type": "drawio", "attrs": {"src": "DRAWIO_URL", "title": "Архитектура", "alt": "Диаграмма архитектуры", "attachmentId": "DRAWIO_ATTACHMENT_ID", "width": 900, "height": 540, "size": 123456, "aspectRatio": 1.6667, "align": "center"}},
+        {"type": "excalidraw", "attrs": {"src": "EXCALIDRAW_URL", "title": "Эскиз", "alt": "Эскиз решения", "attachmentId": "EXCALIDRAW_ATTACHMENT_ID", "width": 900, "height": 540, "size": 123456, "aspectRatio": 1.6667, "align": "center"}}
+      ]}
+    },
+    {
+      "id": "page-relations",
+      "category": "knowledge-graph",
+      "title": "Subpages, transclusion, base and page break",
+      "use_when": "A page should surface its children, reuse another page fragment or embed a database view.",
+      "placeholders": ["SOURCE_PAGE_ID", "TRANSCLUSION_ID", "BASE_PAGE_ID", "PENDING_KEY"],
+      "cautions": ["Use only page and transclusion identifiers returned by Docmost; base is an internal database-view node."],
+      "document": {"type": "doc", "content": [
+        {"type": "subpages"},
+        {"type": "transclusionSource", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Переиспользуемый фрагмент."}]}]},
+        {"type": "transclusionReference", "attrs": {"sourcePageId": "SOURCE_PAGE_ID", "transclusionId": "TRANSCLUSION_ID"}},
+        {"type": "base", "attrs": {"pageId": "BASE_PAGE_ID", "pendingKey": "PENDING_KEY"}},
+        {"type": "pageBreak"},
+        {"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Новый раздел после разрыва страницы."}]}
+      ]}
+    },
+    {
+      "id": "recipe-project-brief",
+      "category": "recipe",
+      "title": "Polished project brief",
+      "use_when": "Create a compact, visually structured project overview.",
+      "placeholders": [],
+      "cautions": ["Adapt the structure to the content; do not add decorative blocks with no information value."],
+      "document": {"type": "doc", "content": [
+        {"type": "heading", "attrs": {"level": 1, "indent": 0, "textAlign": "center"}, "content": [{"type": "text", "text": "Проект: новый контур", "marks": [{"type": "bold"}]}]},
+        {"type": "paragraph", "attrs": {"indent": 0, "textAlign": "center"}, "content": [{"type": "text", "text": "Короткое описание ценности", "marks": [{"type": "textStyle", "attrs": {"color": "#64748b"}}]}]},
+        {"type": "callout", "attrs": {"type": "info", "icon": "🎯"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Цель: сформулировать измеримый результат одним предложением."}]}]},
+        {"type": "columns", "attrs": {"layout": "two_equal", "widthMode": "normal"}, "content": [
+          {"type": "column", "attrs": {"width": 50}, "content": [{"type": "heading", "attrs": {"level": 3, "indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Входит в объём"}]}, {"type": "bulletList", "content": [{"type": "listItem", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Ключевой результат"}]}]}]}]},
+          {"type": "column", "attrs": {"width": 50}, "content": [{"type": "heading", "attrs": {"level": 3, "indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Не входит"}]}, {"type": "bulletList", "content": [{"type": "listItem", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Отложенная возможность"}]}]}]}]}
+        ]},
+        {"type": "heading", "attrs": {"level": 2, "indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Ближайшие шаги"}]},
+        {"type": "taskList", "content": [{"type": "taskItem", "attrs": {"checked": false}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Назначить владельца и срок"}]}]}]},
+        {"type": "paragraph", "attrs": {"indent": 0, "textAlign": "right"}, "content": [{"type": "status", "attrs": {"text": "Черновик", "color": "gray"}}]}
+      ]}
+    },
+    {
+      "id": "recipe-status-report",
+      "category": "recipe",
+      "title": "Status report with signals",
+      "use_when": "Publish a concise weekly or milestone status update.",
+      "placeholders": [],
+      "cautions": [],
+      "document": {"type": "doc", "content": [
+        {"type": "heading", "attrs": {"level": 1, "indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Статус проекта"}]},
+        {"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "status", "attrs": {"text": "По плану", "color": "green"}}, {"type": "text", "text": "  Главный результат недели сформулирован здесь."}]},
+        {"type": "table", "content": [
+          {"type": "tableRow", "content": [
+            {"type": "tableHeader", "attrs": {"colspan": 1, "rowspan": 1, "colwidth": null, "align": "left", "backgroundColor": "#f1f5f9", "backgroundColorName": "gray"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Сигнал", "marks": [{"type": "bold"}]}]}]},
+            {"type": "tableHeader", "attrs": {"colspan": 1, "rowspan": 1, "colwidth": null, "align": "left", "backgroundColor": "#f1f5f9", "backgroundColorName": "gray"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Состояние", "marks": [{"type": "bold"}]}]}]}
+          ]},
+          {"type": "tableRow", "content": [
+            {"type": "tableCell", "attrs": {"colspan": 1, "rowspan": 1, "colwidth": null, "align": "left", "backgroundColor": null, "backgroundColorName": null}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Срок"}]}]},
+            {"type": "tableCell", "attrs": {"colspan": 1, "rowspan": 1, "colwidth": null, "align": "left", "backgroundColor": "#dcfce7", "backgroundColorName": "green"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Без отклонений"}]}]}
+          ]}
+        ]},
+        {"type": "callout", "attrs": {"type": "warning", "icon": "⚠"}, "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Риск: назвать причину, влияние и владельца следующего действия."}]}]},
+        {"type": "details", "attrs": {"open": false}, "content": [{"type": "detailsSummary", "content": [{"type": "text", "text": "Подробности недели"}]}, {"type": "detailsContent", "content": [{"type": "paragraph", "attrs": {"indent": 0, "textAlign": null}, "content": [{"type": "text", "text": "Факты и контекст, нужные не всем читателям."}]}]}]}
+      ]}
+    }
+  ]
+}

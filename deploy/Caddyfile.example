@@ -1,0 +1,11 @@
+mcp.example.com {
+	@docmost_mcp path /mcp
+	reverse_proxy @docmost_mcp docmost-mcp:8766 {
+		transport http {
+			read_timeout 5m
+			write_timeout 5m
+		}
+	}
+
+	respond 404
+}

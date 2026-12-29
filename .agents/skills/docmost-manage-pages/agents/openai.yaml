@@ -1,0 +1,15 @@
+interface:
+  display_name: "Управление Docmost"
+  short_description: "Создавать и редактировать документы Docmost"
+  default_prompt: "Используй $docmost-manage-pages, чтобы создать или безопасно изменить документ и комментарии в Docmost."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "docmost"
+      description: "Docmost Connect MCP server"
+      transport: "streamable_http"
+      url: "https://mcp.example.com/mcp"
+
+policy:
+  allow_implicit_invocation: true
