@@ -37,8 +37,8 @@ cp env/mcp.env.example env/mcp.env
 ```
 
 1. In `.env`, set the existing Docker networks for Docmost and your proxy. Set
-   `DOCMOST_CONNECT_IMAGE=ghcr.io/rkowalskii/docmost-connect:0.16.0`.
-   For a local build run `docker build -t docmost-connect:0.16.0 ..` and keep the example image.
+   `DOCMOST_CONNECT_IMAGE=ghcr.io/rkowalskii/docmost-connect:0.16.1`.
+   For a local build run `docker build -t docmost-connect:0.16.1 ..` and keep the example image.
 2. Set the reachable Docmost URL and account in `env/api.env`. Generate a random
    gateway token of at least 32 bytes and set the same value in both service files.
 3. Generate an independent client token. Set `MCP_CLIENT_TOKEN_HASHES` in `env/mcp.env`

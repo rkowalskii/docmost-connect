@@ -40,8 +40,8 @@ cp env/mcp.env.example env/mcp.env
 ```
 
 1. В `.env` укажите имена существующих сетей Docker для Docmost и прокси.
-   Для готового образа задайте `DOCMOST_CONNECT_IMAGE=ghcr.io/rkowalskii/docmost-connect:0.16.0`.
-   Для локальной сборки оставьте имя образа из примера и выполните `docker build -t docmost-connect:0.16.0 ..`.
+   Для готового образа задайте `DOCMOST_CONNECT_IMAGE=ghcr.io/rkowalskii/docmost-connect:0.16.1`.
+   Для локальной сборки оставьте имя образа из примера и выполните `docker build -t docmost-connect:0.16.1 ..`.
 2. В `env/api.env` укажите адрес Docmost, доступный из контейнера, и данные сервисной записи.
    Сгенерируйте случайный токен шлюза длиной не менее 32 байт. Задайте одинаковое значение
    `GATEWAY_API_TOKEN` в `env/api.env` и `env/mcp.env`.
