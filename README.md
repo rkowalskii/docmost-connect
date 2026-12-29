@@ -1,5 +1,7 @@
 # Docmost Connect
 
+**English** · [Русский](README.ru.md)
+
 [![CI](https://github.com/rkowalskii/docmost-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/rkowalskii/docmost-connect/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
