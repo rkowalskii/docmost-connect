@@ -633,12 +633,14 @@ async def docmost_get_space_tree(space_id: str, limit: int = 500) -> Any:
         return await batch.tree(client, space_id, limit)
 
 
-async def docmost_audit_space(space_id: str, limit: int = 100) -> Any:
-    """Inspect up to 100 pages for repeated titles, quotes and subpages without writing."""
+async def docmost_audit_space(space_id: str, limit: int = 100, public_origin: str | None = None) -> Any:
+    """Inspect up to 100 pages for repeated titles, quotes and subpages without writing.
+    Pass public_origin (e.g. https://wiki.example.org) to also count absolute page URLs.
+    Without it only relative /s/.../p/... links count. No URL is fetched."""
     if not 1 <= limit <= 100:
         raise ValueError("Expected limit 1..100")
     async with _batch_client() as client:
-        return await batch.audit(client, space_id, limit)
+        return await batch.audit(client, space_id, limit, public_origin)
 
 
 async def docmost_get_pages_batch(

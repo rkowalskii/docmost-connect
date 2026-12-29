@@ -152,3 +152,37 @@ async def test_audit_missing_child_links_and_pagination(client):
     assert report["attention"] == 1
     assert report["items"][0]["children_without_direct_link"] == ["c"]
     client.list_pages.assert_awaited_with("s", "p", 100, "next")
+
+
+async def test_nested_subpages(client):
+    client.list_pages.return_value = {
+        "items": [
+            {
+                "id": "p",
+                "title": "Title",
+                "spaceId": "s",
+                "parentPageId": None,
+                "hasChildren": False,
+            }
+        ]
+    }
+    client.get_page.return_value["content"] = {
+        "content": [{"type": "callout", "content": [{"type": "subpages"}]}]
+    }
+    result = await mcp_server.docmost_audit_space("s")
+    assert result["items"][0]["subpages"] is True
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("/s/test/p/child?q=1#heading", "child"),
+        ("https://wiki.example.org/s/test/p/child/", "child"),
+        ("https://external.example.org/s/test/p/child", None),
+        ("https://external.example.org/child", None),
+        ("//external.example.org/s/test/p/child", None),
+        ("/other/child", None),
+    ],
+)
+def test_link_scope(url, expected):
+    assert batch.page_destination(url, ("https", "wiki.example.org")) == expected

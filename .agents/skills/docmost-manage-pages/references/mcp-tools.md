@@ -5,7 +5,7 @@
 | Инструмент | Вход | Результат |
 |---|---|---|
 | `docmost_get_space_tree` | `space_id`, `limit` до 500 | ID и пути, проверь `truncated` |
-| `docmost_audit_space` | `space_id`, `limit` до 100 | Дерево, хеши, повторы названий, цитаты и списки дочерних страниц |
+| `docmost_audit_space` | `space_id`, `limit` до 100, `public_origin` для учёта абсолютных ссылок | Дерево, хеши, повторы названий, цитаты и списки дочерних страниц |
 | `docmost_get_pages_batch` | 1–25 `page_ids`, при необходимости `include_markdown` и `include_breadcrumbs` | JSON и хеши. При `RESULT_TOO_LARGE` уменьши выборку |
 | `docmost_validate_pages_batch` | 1–25 элементов `items` с `page_id` и `content` | Структурная проверка без записи |
 | `docmost_patch_pages_batch` | 1–25 элементов `items` с `page_id`, исходным `expected_content_sha256` и либо `edits`, либо полным `content` | Проверка или запись с обратным чтением |

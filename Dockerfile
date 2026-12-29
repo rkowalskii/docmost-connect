@@ -13,7 +13,7 @@ RUN python -m pip wheel --wheel-dir /wheels .
 
 FROM ${PYTHON_IMAGE} AS runtime
 
-ARG VERSION=0.16.0
+ARG VERSION=0.16.1
 ARG REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/rkowalskii/docmost-connect"
 LABEL org.opencontainers.image.licenses="Apache-2.0"

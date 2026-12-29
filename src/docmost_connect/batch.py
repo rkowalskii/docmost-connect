@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import deque
 from typing import Annotated, Any
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -177,7 +179,32 @@ async def tree(client, space_id, limit):
     return {"items": pages, "truncated": False}
 
 
-async def audit(client, space_id, limit):
+def page_destination(href, origin):
+    """Only recognize Docmost page routes. Never fetch the URL."""
+    try:
+        url = urlsplit(href)
+    except ValueError:
+        return None
+    if (url.scheme or url.netloc) and (url.scheme, url.netloc.lower()) != origin:
+        return None
+    match = re.fullmatch(r"/s/[^/]+/p/([^/]+)/?", url.path)
+    return match[1] if match else None
+
+
+async def audit(client, space_id, limit, public_origin=None):
+    origin = None
+    if public_origin:
+        url = urlsplit(public_origin)
+        if (
+            url.scheme not in ("http", "https")
+            or not url.hostname
+            or url.username is not None
+            or url.path not in ("", "/")
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError("Expected the public Docmost origin without a path")
+        origin = (url.scheme, url.netloc.lower())
     index = await tree(client, space_id, limit)
     pages = {p["page_id"]: p for p in index["items"]}
     children = {}
@@ -195,17 +222,20 @@ async def audit(client, space_id, limit):
         first = blocks[0] if blocks else {}
         heading = "".join(n.get("text", "") for n in first.get("content", []))
         title = page["title"]
-        automatic = any(b["type"] == "subpages" for b in blocks)
+        automatic = False
         links = set()
         stack = list(blocks)
         while stack:
             node = stack.pop()
+            if node["type"] == "subpages":
+                automatic = True
+                break
             stack.extend(node.get("content", []))
             for mark in node.get("marks", []):
                 if mark["type"] == "link":
-                    links.add(
-                        mark["attrs"]["href"].split("#")[0].split("?")[0].rstrip("/").split("/")[-1]
-                    )
+                    destination = page_destination(mark["attrs"]["href"], origin)
+                    if destination:
+                        links.add(destination)
         return {
             "title": title,
             "content_sha256": page["content_sha256"],
