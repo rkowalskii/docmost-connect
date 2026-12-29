@@ -6,7 +6,7 @@ import re
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import AnyHttpUrl, BeforeValidator, SecretStr, field_validator, model_validator
+from pydantic import AnyHttpUrl, BeforeValidator, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -92,6 +92,7 @@ class McpSettings(BaseSettings):
 class McpHttpSettings(McpSettings):
     """Remote MCP settings with independently revocable client credentials."""
 
+    DOCMOST_MAX_UPLOAD_BYTES: int = Field(default=52_428_800, gt=0)
     MCP_CLIENT_TOKEN_HASHES: TokenHashMap
     MCP_HTTP_HOST: str = "0.0.0.0"
     MCP_HTTP_PORT: int = 8766

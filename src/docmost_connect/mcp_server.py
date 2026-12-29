@@ -8,11 +8,12 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
 import uvicorn
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
 from .config import McpHttpSettings, get_mcp_http_settings, get_mcp_settings
 from .gateway_client import GatewayClient
 from .markdown_selection import select_markdown
+from .prosemirror import MAX_DOCUMENT_BYTES
 
 logger = logging.getLogger("docmost_connect.mcp")
 _MCP_INSTRUCTIONS = (
@@ -657,8 +658,8 @@ _TOOLS = (
 )
 
 
-def create_mcp(**kwargs: Any) -> FastMCP:
-    server = FastMCP("Docmost Community", instructions=_MCP_INSTRUCTIONS, **kwargs)
+def create_mcp(**kwargs: Any) -> MCPServer:
+    server = MCPServer("Docmost Community", instructions=_MCP_INSTRUCTIONS, **kwargs)
     for tool in _TOOLS:
         server.tool()(tool)
     return server
@@ -742,16 +743,17 @@ class BearerAuthMiddleware:
 
 def create_http_app(settings: McpHttpSettings | None = None) -> BearerAuthMiddleware:
     resolved = settings or get_mcp_http_settings()
-    server = create_mcp(
-        host=resolved.MCP_HTTP_HOST,
-        port=resolved.MCP_HTTP_PORT,
-        streamable_http_path=resolved.MCP_HTTP_PATH,
-        stateless_http=True,
-        json_response=True,
-        log_level=resolved.LOG_LEVEL.upper(),
-    )
+    server = create_mcp(log_level=resolved.LOG_LEVEL.upper())
+    # Allow base64 files and page JSON plus the JSON-RPC envelope.
+    encoded_size = 4 * ((resolved.DOCMOST_MAX_UPLOAD_BYTES + 2) // 3)
     return BearerAuthMiddleware(
-        server.streamable_http_app(),
+        server.streamable_http_app(
+            host=resolved.MCP_HTTP_HOST,
+            streamable_http_path=resolved.MCP_HTTP_PATH,
+            stateless_http=True,
+            json_response=True,
+            max_request_body_size=max(encoded_size, MAX_DOCUMENT_BYTES) + 128 * 1024,
+        ),
         token_hashes=resolved.MCP_CLIENT_TOKEN_HASHES,
         max_header_bytes=resolved.MCP_MAX_AUTHORIZATION_HEADER_BYTES,
     )
