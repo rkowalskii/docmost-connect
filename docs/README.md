@@ -8,7 +8,7 @@
 Из корня репозитория выполните
 
 ```sh
-docker build -t docmost-connect:0.14.0 .
+docker build -t docmost-connect:0.15.0 .
 cd deploy
 umask 077
 cp .env.example .env
@@ -17,7 +17,7 @@ cp env/mcp.env.example env/mcp.env
 ```
 
 Копируйте примеры только при первой установке. Существующую конфигурацию
-обновляйте по [инструкции миграции](releases/0.14.0.md).
+обновляйте по [инструкции миграции](releases/0.15.0.md).
 
 ## 2. Настройте окружение
 

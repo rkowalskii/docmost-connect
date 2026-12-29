@@ -5,15 +5,17 @@ import hmac
 import json
 import logging
 from collections.abc import Awaitable, Callable
+from importlib.metadata import version
 from typing import Any, Literal
 
 import uvicorn
 from mcp.server import MCPServer
 
+from . import __version__
 from .config import McpHttpSettings, get_mcp_http_settings, get_mcp_settings
 from .gateway_client import GatewayClient
 from .markdown_selection import select_markdown
-from .prosemirror import MAX_DOCUMENT_BYTES
+from .prosemirror import DOCUMENT_CONTRACT_VERSION, MAX_DOCUMENT_BYTES
 
 logger = logging.getLogger("docmost_connect.mcp")
 _MCP_INSTRUCTIONS = (
@@ -565,8 +567,14 @@ async def docmost_restore_page(page_id: str, confirm: Literal[True]) -> Any:
 
 
 async def docmost_check_compatibility() -> Any:
-    """Compare running Docmost, gateway configuration and editor versions."""
-    return await _extension("check_compatibility", {})
+    """Report Docmost Connect and SDK versions, tool count and editor compatibility."""
+    result = await _extension("check_compatibility", {})
+    return {
+        **result,
+        "connector_version": __version__,
+        "mcp_sdk_version": version("mcp"),
+        "tool_count": len(_TOOLS),
+    }
 
 
 async def docmost_get_page_blocks(page_id: str, start: int = 0, limit: int = 20) -> Any:
@@ -659,7 +667,19 @@ _TOOLS = (
 
 
 def create_mcp(**kwargs: Any) -> MCPServer:
-    server = MCPServer("Docmost Community", instructions=_MCP_INSTRUCTIONS, **kwargs)
+    description = (
+        f"Docmost Connect {__version__} for Docmost Community {DOCUMENT_CONTRACT_VERSION}. "
+        f"{len(_TOOLS)} tools for search, page editing, history, comments, labels and attachments."
+    )
+    server = MCPServer(
+        "Docmost Community",
+        title="Docmost Connect",
+        version=__version__,
+        description=description,
+        website_url="https://github.com/rkowalskii/docmost-connect",
+        instructions=f"{description} {_MCP_INSTRUCTIONS}",
+        **kwargs,
+    )
     for tool in _TOOLS:
         server.tool()(tool)
     return server
