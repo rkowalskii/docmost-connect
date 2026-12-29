@@ -78,6 +78,12 @@ async def test_mcp_exposes_only_expected_tools() -> None:
         "docmost_get_attachment_info",
         "docmost_attach_file",
         "docmost_download_attachment",
+        "docmost_get_space_tree",
+        "docmost_audit_space",
+        "docmost_get_pages_batch",
+        "docmost_validate_pages_batch",
+        "docmost_patch_pages_batch",
+        "docmost_set_labels_batch",
         "docmost_patch_page",
         "docmost_update_page",
         "docmost_update_page_json",
@@ -302,6 +308,12 @@ def test_http_mcp_valid_token_can_list_expected_tools() -> None:
             "docmost_get_attachment_info",
             "docmost_attach_file",
             "docmost_download_attachment",
+            "docmost_get_space_tree",
+            "docmost_audit_space",
+            "docmost_get_pages_batch",
+            "docmost_validate_pages_batch",
+            "docmost_patch_pages_batch",
+            "docmost_set_labels_batch",
             "docmost_patch_page",
             "docmost_update_page",
             "docmost_update_page_json",
@@ -383,18 +395,57 @@ async def test_sdk_client_round_trip_over_custom_http_path(monkeypatch):
         assert result.server_info.name == "Docmost Community"
         assert result.server_info.title == "Docmost Connect"
         assert result.server_info.version == version("docmost-connect")
-        assert "46 tools" in result.server_info.description
+        assert "52 tools" in result.server_info.description
         assert result.server_info.website_url == "https://github.com/rkowalskii/docmost-connect"
-        assert len((await session.list_tools()).tools) == 46
+        assert len((await session.list_tools()).tools) == 52
         reply = await session.call_tool("docmost_check_compatibility", {})
         assert not reply.is_error
         assert json.loads(reply.content[0].text) == {
             "compatible": True,
             "connector_version": version("docmost-connect"),
             "mcp_sdk_version": version("mcp"),
-            "tool_count": 46,
+            "tool_count": 52,
         }
         gateway.extension.assert_awaited_once_with("check_compatibility", {})
+        gateway.extension.return_value = {"items": []}
+        payload = {"items": [{"page_id": "p", "names": ["Team"]}]}
+        preview = await session.call_tool("docmost_set_labels_batch", payload)
+        assert not preview.is_error
+        assert json.loads(preview.content[0].text)["items"][0]["add"] == ["team"]
+        gateway.extension.assert_awaited_with(
+            "list_page_labels", {"page_id": "p", "limit": 100, "cursor": None}
+        )
+        denied = await session.call_tool(
+            "docmost_set_labels_batch", {**payload, "dry_run": "false"}
+        )
+        assert denied.is_error
+        assert gateway.extension.await_count == 2
+
+        labels = {}
+
+        async def labels_api(name, body):
+            current = labels.setdefault(body["page_id"], [])
+            if name == "add_page_labels":
+                current.extend(body["names"])
+            return {"items": [{"name": value} for value in current]}
+
+        gateway.extension.reset_mock()
+        gateway.extension.side_effect = labels_api
+        bulk = {"items": [{"page_id": f"p{i}", "names": ["team"]} for i in range(66)]}
+        for dry_run, status, requests in [
+            (True, "preview", 66),
+            (False, "saved", 198),
+            (False, "unchanged", 66),
+        ]:
+            reply = await session.call_tool(
+                "docmost_set_labels_batch", {**bulk, "dry_run": dry_run}
+            )
+            assert not reply.is_error
+            rows = json.loads(reply.content[0].text)["items"]
+            assert len(rows) == 66 and all(row["status"] == status for row in rows)
+            assert gateway.extension.await_count == requests
+            gateway.extension.reset_mock()
+        assert all(values == ["team"] for values in labels.values())
 
 
 def test_large_file_reaches_gateway_over_legacy_http(monkeypatch):

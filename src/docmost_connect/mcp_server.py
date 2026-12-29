@@ -5,13 +5,15 @@ import hmac
 import json
 import logging
 from collections.abc import Awaitable, Callable
+from contextlib import asynccontextmanager
 from importlib.metadata import version
 from typing import Any, Literal
 
 import uvicorn
 from mcp.server import MCPServer
+from pydantic import StrictBool
 
-from . import __version__
+from . import __version__, batch
 from .config import McpHttpSettings, get_mcp_http_settings, get_mcp_settings
 from .gateway_client import GatewayClient
 from .markdown_selection import select_markdown
@@ -616,7 +618,89 @@ async def docmost_diff_page_versions(before_id: str, after_id: str) -> Any:
     }
 
 
+@asynccontextmanager
+async def _batch_client():
+    client = _client()
+    try:
+        yield client
+    finally:
+        await client.close()
+
+
+async def docmost_get_space_tree(space_id: str, limit: int = 500) -> Any:
+    """List page IDs and title paths in a space. Check truncated. Maximum 500 pages."""
+    async with _batch_client() as client:
+        return await batch.tree(client, space_id, limit)
+
+
+async def docmost_audit_space(space_id: str, limit: int = 100) -> Any:
+    """Inspect up to 100 pages for repeated titles, quotes and subpages without writing."""
+    if not 1 <= limit <= 100:
+        raise ValueError("Expected limit 1..100")
+    async with _batch_client() as client:
+        return await batch.audit(client, space_id, limit)
+
+
+async def docmost_get_pages_batch(
+    page_ids: list[batch.PageId], include_markdown: bool = False, include_breadcrumbs: bool = False
+) -> Any:
+    """Read 1..25 JSON pages with hashes and optional Markdown and breadcrumbs (10 MiB total)."""
+    async with _batch_client() as client:
+
+        async def read(item):
+            key = item.page_id
+            page = await client.get_page(key, markdown=False)
+            result = {
+                k: page[k]
+                for k in (
+                    "id",
+                    "title",
+                    "spaceId",
+                    "parentPageId",
+                    "content",
+                    "content_sha256",
+                    "document_contract_version",
+                )
+            }
+            if include_markdown:
+                md = await client.get_page(key, markdown=True)
+                if md["id"] != page["id"] or md.get("updatedAt") != page.get("updatedAt"):
+                    return {"status": "error", "code": "PAGE_CONTENT_CONFLICT"}
+                result["markdown"] = md["content"]
+            if include_breadcrumbs:
+                result["breadcrumbs"] = await client.get_page_breadcrumbs(key)
+            return result
+
+        return await batch.run([batch.Target(page_id=k) for k in page_ids], read)
+
+
+async def docmost_validate_pages_batch(items: list[batch.Document]) -> Any:
+    """Structurally validate 1..25 proposed JSON documents by page_id without writing."""
+    async with _batch_client() as client:
+        return await batch.run(items, lambda item: client.validate_page_json(item.content))
+
+
+async def docmost_patch_pages_batch(items: list[batch.Change], dry_run: StrictBool = True) -> Any:
+    """Preview 1..25 edits or full JSON replacements with original hashes. Explicit request
+    required for dry_run=false. Independent writes. Inspect each status; never retry blindly."""
+    async with _batch_client() as client:
+        return await batch.run(items, lambda item: batch.change(client, item, dry_run))
+
+
+async def docmost_set_labels_batch(items: list[batch.Labels], dry_run: StrictBool = True) -> Any:
+    """Preview missing labels for 1..100 pages. Explicit dry_run=false adds and verifies
+    missing labels only. Never removes existing labels. Inspect each status before retry."""
+    async with _batch_client() as client:
+        return await batch.run(items, lambda item: batch.label(client, item, dry_run), limit=100)
+
+
 _TOOLS = (
+    docmost_get_space_tree,
+    docmost_audit_space,
+    docmost_get_pages_batch,
+    docmost_validate_pages_batch,
+    docmost_patch_pages_batch,
+    docmost_set_labels_batch,
     docmost_list_page_history,
     docmost_get_page_version,
     docmost_list_backlinks,

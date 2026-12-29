@@ -56,7 +56,7 @@ cp env/mcp.env.example env/mcp.env
 | Compare revisions | `docmost_list_page_history`, `docmost_diff_page_versions` |
 | Review | `docmost_list_page_comments`, `docmost_resolve_comment` |
 
-The server provides 46 tools. JSON edits depend on Docmost's internal editor schema.
+The server provides 52 tools. JSON edits depend on Docmost's internal editor schema.
 A version mismatch blocks structured operations. Compare the page hash before editing
 and read the result back. Concurrent edits can still race the final write.
 
