@@ -10,6 +10,8 @@ change individual blocks and attach files from a Streamable HTTP client.
 
 [Setup in Russian](docs/README.md) · [Tool reference](docs/guide-mcp-tools.md) · [Releases](https://github.com/rkowalskii/docmost-connect/releases) · [Security](SECURITY.md)
 
+[Agent workspace and index (RU)](docs/agent-workspace.md)
+
 ## Architecture
 
 ```text
