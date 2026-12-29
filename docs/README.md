@@ -8,7 +8,7 @@
 Из корня репозитория выполните
 
 ```sh
-docker build -t docmost-connect:0.15.0 .
+docker build -t docmost-connect:0.16.0 .
 cd deploy
 umask 077
 cp .env.example .env
@@ -17,7 +17,7 @@ cp env/mcp.env.example env/mcp.env
 ```
 
 Копируйте примеры только при первой установке. Существующую конфигурацию
-обновляйте по [инструкции миграции](releases/0.15.0.md).
+обновляйте по [инструкции миграции](releases/0.16.0.md).
 
 ## 2. Настройте окружение
 
@@ -53,7 +53,7 @@ docker compose ps
 В MCP-клиенте выберите Streamable HTTP и URL `https://mcp.example.com/mcp`.
 Передайте заголовок Authorization со схемой Bearer через хранилище секретов.
 Проверьте `initialize`, `tools/list` и `docmost_check_compatibility`.
-Ожидаются 46 инструментов и `compatible=true`. При 401 проверьте токен,
+Ожидаются 52 инструментов и `compatible=true`. При 401 проверьте токен,
 при 503 сравните версии шлюза и Docmost. Для мониторинга опрашивайте
 внутренний `GET /health/ready` с токеном шлюза и настройте уведомление
 при ответе вне 2xx. Проверка `/health/live` показывает только состояние процесса.

@@ -38,8 +38,8 @@ cp env/mcp.env.example env/mcp.env
 ```
 
 1. В `.env` укажите имена существующих сетей Docker для Docmost и прокси.
-   Для готового образа задайте `DOCMOST_CONNECT_IMAGE=ghcr.io/rkowalskii/docmost-connect:0.15.0`.
-   Для локальной сборки оставьте имя образа из примера и выполните `docker build -t docmost-connect:0.15.0 ..`.
+   Для готового образа задайте `DOCMOST_CONNECT_IMAGE=ghcr.io/rkowalskii/docmost-connect:0.16.0`.
+   Для локальной сборки оставьте имя образа из примера и выполните `docker build -t docmost-connect:0.16.0 ..`.
 2. В `env/api.env` укажите адрес Docmost, доступный из контейнера, и данные сервисной записи.
    Сгенерируйте случайный токен шлюза длиной не менее 32 байт. Задайте одинаковое значение
    `GATEWAY_API_TOKEN` в `env/api.env` и `env/mcp.env`.
@@ -62,7 +62,7 @@ cp env/mcp.env.example env/mcp.env
 | Сравнить редакции | `docmost_list_page_history`, `docmost_diff_page_versions` |
 | Прочитать и закрыть замечания | `docmost_list_page_comments`, `docmost_resolve_comment` |
 
-Сервер предоставляет 46 инструментов. Операции с JSON зависят от внутренней схемы
+Сервер предоставляет 52 инструментов. Операции с JSON зависят от внутренней схемы
 редактора Docmost. При несовпадении версий шлюз блокирует эти операции.
 Перед правкой сверьте хеш страницы, а после записи перечитайте результат.
 Между проверкой хеша и записью другой пользователь может изменить страницу.
