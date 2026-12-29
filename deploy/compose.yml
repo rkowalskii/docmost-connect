@@ -2,7 +2,7 @@ name: docmost-connect
 
 services:
   docmost-api:
-    image: ${DOCMOST_CONNECT_IMAGE:-docmost-connect:0.14.0}
+    image: ${DOCMOST_CONNECT_IMAGE:-docmost-connect:0.15.0}
     command: ["docmost-api"]
     env_file:
       - ./env/api.env
@@ -33,7 +33,7 @@ services:
     pids_limit: 128
 
   docmost-mcp:
-    image: ${DOCMOST_CONNECT_IMAGE:-docmost-connect:0.14.0}
+    image: ${DOCMOST_CONNECT_IMAGE:-docmost-connect:0.15.0}
     command: ["docmost-mcp-http"]
     env_file:
       - ./env/mcp.env

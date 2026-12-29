@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from importlib.metadata import version
 from unittest.mock import AsyncMock
 
 import httpx2
@@ -380,10 +381,19 @@ async def test_sdk_client_round_trip_over_custom_http_path(monkeypatch):
     ):
         result = await session.initialize()
         assert result.server_info.name == "Docmost Community"
+        assert result.server_info.title == "Docmost Connect"
+        assert result.server_info.version == version("docmost-connect")
+        assert "46 tools" in result.server_info.description
+        assert result.server_info.website_url == "https://github.com/rkowalskii/docmost-connect"
         assert len((await session.list_tools()).tools) == 46
         reply = await session.call_tool("docmost_check_compatibility", {})
         assert not reply.is_error
-        assert json.loads(reply.content[0].text) == {"compatible": True}
+        assert json.loads(reply.content[0].text) == {
+            "compatible": True,
+            "connector_version": version("docmost-connect"),
+            "mcp_sdk_version": version("mcp"),
+            "tool_count": 46,
+        }
         gateway.extension.assert_awaited_once_with("check_compatibility", {})
 
 
