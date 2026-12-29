@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from unittest.mock import AsyncMock
 
+import httpx2
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
 from pydantic import SecretStr
 from starlette.testclient import TestClient
 
@@ -83,44 +87,44 @@ async def test_mcp_exposes_only_expected_tools() -> None:
         "docmost_delete_page",
     }
     delete_tool = next(tool for tool in tools if tool.name == "docmost_delete_page")
-    assert set(delete_tool.inputSchema["required"]) == {"page_id", "confirm"}
-    assert delete_tool.inputSchema["properties"]["confirm"]["const"] is True
+    assert set(delete_tool.input_schema["required"]) == {"page_id", "confirm"}
+    assert delete_tool.input_schema["properties"]["confirm"]["const"] is True
     delete_comment_tool = next(tool for tool in tools if tool.name == "docmost_delete_page_comment")
-    assert set(delete_comment_tool.inputSchema["required"]) == {"comment_id", "confirm"}
-    assert delete_comment_tool.inputSchema["properties"]["confirm"]["const"] is True
+    assert set(delete_comment_tool.input_schema["required"]) == {"comment_id", "confirm"}
+    assert delete_comment_tool.input_schema["properties"]["confirm"]["const"] is True
     markdown_tool = next(tool for tool in tools if tool.name == "docmost_get_page_markdown")
-    assert set(markdown_tool.inputSchema["properties"]) == {
+    assert set(markdown_tool.input_schema["properties"]) == {
         "page_id",
         "heading",
         "start_char",
         "max_chars",
         "include_metadata",
     }
-    assert markdown_tool.inputSchema["properties"]["max_chars"]["default"] == 12_000
-    assert markdown_tool.inputSchema["properties"]["include_metadata"]["default"] is False
+    assert markdown_tool.input_schema["properties"]["max_chars"]["default"] == 12_000
+    assert markdown_tool.input_schema["properties"]["include_metadata"]["default"] is False
     json_update_tool = next(tool for tool in tools if tool.name == "docmost_update_page_json")
-    assert set(json_update_tool.inputSchema["required"]) == {
+    assert set(json_update_tool.input_schema["required"]) == {
         "page_id",
         "content",
         "expected_content_sha256",
     }
-    assert json_update_tool.inputSchema["properties"]["content"]["type"] == "object"
-    assert "operation" not in json_update_tool.inputSchema["properties"]
+    assert json_update_tool.input_schema["properties"]["content"]["type"] == "object"
+    assert "operation" not in json_update_tool.input_schema["properties"]
     json_validate_tool = next(tool for tool in tools if tool.name == "docmost_validate_page_json")
-    assert json_validate_tool.inputSchema["properties"]["content"]["type"] == "object"
+    assert json_validate_tool.input_schema["properties"]["content"]["type"] == "object"
     json_create_tool = next(tool for tool in tools if tool.name == "docmost_create_draft_json")
-    assert json_create_tool.inputSchema["properties"]["content"]["type"] == "object"
+    assert json_create_tool.input_schema["properties"]["content"]["type"] == "object"
 
     upload_tool = next(tool for tool in tools if tool.name == "docmost_upload_file")
-    assert set(upload_tool.inputSchema["required"]) == {
+    assert set(upload_tool.input_schema["required"]) == {
         "page_id",
         "file_name",
         "mime_type",
         "content_base64",
     }
-    assert "file_path" not in upload_tool.inputSchema["properties"]
+    assert "file_path" not in upload_tool.input_schema["properties"]
     info_tool = next(tool for tool in tools if tool.name == "docmost_get_attachment_info")
-    assert set(info_tool.inputSchema["required"]) == {"attachment_id"}
+    assert set(info_tool.input_schema["required"]) == {"attachment_id"}
 
 
 async def test_upload_image_tool_forwards_the_explicit_attachment_request(monkeypatch) -> None:
@@ -358,3 +362,58 @@ def test_http_mcp_hash_mapping_can_be_loaded_from_json() -> None:
         MCP_CLIENT_TOKEN_HASHES=('{"codex-main":"' + token_hash(MCP_TOKEN) + '"}')
     )
     assert settings.MCP_CLIENT_TOKEN_HASHES == {"codex-main": token_hash(MCP_TOKEN)}
+
+
+async def test_sdk_client_round_trip_over_custom_http_path(monkeypatch):
+    gateway = AsyncMock()
+    gateway.extension.return_value = {"compatible": True}
+    monkeypatch.setattr(mcp_server, "_client", lambda: gateway)
+    app = create_http_app(http_settings(MCP_HTTP_PATH="/custom/mcp"))
+    async with (
+        app.app.router.lifespan_context(app.app),
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app),
+            headers={"Authorization": "Bearer " + MCP_TOKEN},
+        ) as http,
+        streamable_http_client("http://testserver/custom/mcp", http_client=http) as streams,
+        ClientSession(streams[0], streams[1]) as session,
+    ):
+        result = await session.initialize()
+        assert result.server_info.name == "Docmost Community"
+        assert len((await session.list_tools()).tools) == 46
+        reply = await session.call_tool("docmost_check_compatibility", {})
+        assert not reply.is_error
+        assert json.loads(reply.content[0].text) == {"compatible": True}
+        gateway.extension.assert_awaited_once_with("check_compatibility", {})
+
+
+def test_large_file_reaches_gateway_over_legacy_http(monkeypatch):
+    gateway = AsyncMock()
+    gateway.upload_file.return_value = {"id": "file-1"}
+    monkeypatch.setattr(mcp_server, "_client", lambda: gateway)
+    args = {
+        "page_id": "p",
+        "file_name": "test.pdf",
+        "mime_type": "application/pdf",
+        "content_base64": "A" * (5 * 1024 * 1024),
+    }
+    with TestClient(create_http_app(http_settings())) as client:
+        response = client.post(
+            "/mcp",
+            headers={
+                "Authorization": "Bearer " + MCP_TOKEN,
+                "Accept": "application/json, text/event-stream",
+                "MCP-Protocol-Version": "2025-06-18",
+            },
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "docmost_upload_file", "arguments": args},
+            },
+        )
+        assert response.status_code == 200
+        assert json.loads(response.json()["result"]["content"][0]["text"]) == {"id": "file-1"}
+    gateway.upload_file.assert_awaited_once_with(
+        "p", "test.pdf", "application/pdf", args["content_base64"]
+    )
