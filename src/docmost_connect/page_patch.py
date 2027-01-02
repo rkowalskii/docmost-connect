@@ -126,7 +126,10 @@ def build_page_patch(source: object, payload: PagePatch | dict[str, Any]) -> Doc
             status_code=409,
         )
 
-    document = copy.deepcopy(source)
+    try:
+        document = validate_document(source).content
+    except ProseMirrorValidationError as exc:
+        raise invalid_patch("source contains unsupported document content") from exc
     for edit in patch.edits:
         if isinstance(edit, (InsertBlock, DeleteBlock, MoveBlock)):
             if len(patch.edits) != 1 or len(edit.path) != 1:

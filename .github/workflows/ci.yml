@@ -22,7 +22,14 @@ jobs:
       - name: Build container
         if: matrix.python == '3.12'
         run: docker build --build-arg REVISION="$GITHUB_SHA" -t docmost-connect:ci .
-  integration:
+  integration-matrix:
+    name: integration (${{ matrix.docmost }})
+    strategy:
+      fail-fast: false
+      matrix:
+        docmost: ['0.98.2', '0.99.0']
+    env:
+      DOCMOST_CONTRACT_VERSION: ${{ matrix.docmost }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -37,3 +44,10 @@ jobs:
           export DB_PASSWORD=$(openssl rand -hex 24)
           docker compose -f tests/integration/compose.yml up -d --wait --wait-timeout 180
           python tests/integration/smoke.py
+  # Branch protection requires a single check named "integration".
+  integration:
+    needs: integration-matrix
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.integration-matrix.result }}" = success

@@ -1,6 +1,6 @@
 {
   "catalog_version": "1.0.0",
-  "document_contract_version": "0.98.2",
+  "document_contract_version": "0.99.0",
   "purpose": "Reusable full-document ProseMirror JSON patterns for native Docmost formatting.",
   "rules": [
     "Use Markdown unless native Docmost formatting is required.",

@@ -30,10 +30,10 @@
 | `docmost_list_pages` | `space_id`, `parent_page_id?`, `limit=100`, `cursor?` | Корневые либо прямые дочерние страницы; cursor pagination. |
 | `docmost_list_recent_pages` | `space_id?`, `limit=20`, `cursor?` | Недавние доступные страницы; cursor pagination. |
 | `docmost_search_pages` | `query`, `space_id?`, `limit=20`, `offset=0` | Поиск страниц; продолжать через `offset`. |
-| `docmost_get_page` | `page_id` | Страница как структурированный ProseMirror JSON, `content_sha256` и `document_contract_version=0.98.2`. |
+| `docmost_get_page` | `page_id` | Страница как структурированный ProseMirror JSON, `content_sha256` и `document_contract_version` (`0.98.2` или `0.99.0`). |
 | `docmost_get_page_markdown` | `page_id`, `heading?`, `start_char=0`, `max_chars=12000|null`, `include_metadata=false` | Компактный Markdown целиком, по разделу или порциями. При `truncated=true` продолжать с `next_start_char`; `max_chars=null` читает весь выбранный текст; полные метаданные включаются явно. |
 | `docmost_get_page_breadcrumbs` | `page_id` | Цепочка предков и путь страницы. |
-| `docmost_validate_page_json` | `content` | Выполняет структурную проверку и проверку attrs по gateway-контракту Docmost 0.98.2 без записи; возвращает хеш, размер, число узлов и отсутствующие обязательные ID. Content expressions окончательно проверяет Docmost при записи. |
+| `docmost_validate_page_json` | `content` | Выполняет структурную проверку и проверку attrs по gateway-контракту Docmost 0.98.2 и 0.99.0 без записи; возвращает хеш, размер, число узлов и отсутствующие обязательные ID. Content expressions окончательно проверяет Docmost при записи. |
 | `docmost_list_page_comments` | `page_id`, `limit=20`, `cursor?` | Комментарии страницы; cursor pagination через `upstream_meta.nextCursor`. |
 | `docmost_list_page_attachments` | `page_id`, `limit=100`, `cursor?` | Читает вложения доступной страницы; следующий cursor в `upstream_meta.nextCursor`. |
 | `docmost_get_attachment_info` | `attachment_id` | Читает метаданные и авторизованную ссылку файла; проверяются права на исходную страницу. Не скачивает содержимое файла. |

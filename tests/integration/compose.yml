@@ -11,7 +11,7 @@ services:
   redis:
     image: redis:8-alpine
   docmost:
-    image: docmost/docmost:0.98.2
+    image: docmost/docmost:${DOCMOST_CONTRACT_VERSION:-0.98.2}
     environment:
       APP_URL: http://localhost:3000
       APP_SECRET: ${APP_SECRET:?}

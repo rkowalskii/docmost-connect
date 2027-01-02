@@ -41,8 +41,8 @@ from .models import (
 )
 from .page_patch import PagePatch, build_page_patch
 from .prosemirror import (
-    DOCUMENT_CONTRACT_VERSION,
     MAX_DOCUMENT_BYTES,
+    SUPPORTED_CONTRACTS,
     ProseMirrorValidationError,
     content_sha256,
     validate_document,
@@ -312,19 +312,7 @@ def create_app(
 
     @app.get("/health/ready", dependencies=protected)
     async def ready(request: Request):
-        version_data = await upstream.version()
-        current = None
-        if isinstance(version_data, dict):
-            current = version_data.get("currentVersion") or version_data.get("version")
-        if (
-            current != DOCUMENT_CONTRACT_VERSION
-            or current != resolved_settings.DOCMOST_CONTRACT_VERSION
-        ):
-            raise DocmostConnectError(
-                "DOCMOST_CONTRACT_CHANGED",
-                "Docmost version does not match the verified contract",
-                status_code=503,
-            )
+        current = await ensure_document_contract()
         await upstream.current_user()
         return _success(
             {
@@ -342,12 +330,13 @@ def create_app(
             (data.get("currentVersion") or data.get("version")) if isinstance(data, dict) else None
         )
         configured = resolved_settings.DOCMOST_CONTRACT_VERSION
+        expected = configured if configured in SUPPORTED_CONTRACTS else None
         return _success(
             {
                 "actual": actual,
                 "configured": configured,
-                "expected": DOCUMENT_CONTRACT_VERSION,
-                "compatible": actual == configured == DOCUMENT_CONTRACT_VERSION,
+                "expected": expected,
+                "compatible": expected is not None and actual == expected,
             },
             request,
         )
@@ -533,11 +522,12 @@ def create_app(
                 status_code=502,
             )
         page["content_sha256"] = content_sha256(content)
-        page["document_contract_version"] = DOCUMENT_CONTRACT_VERSION
+        page["document_contract_version"] = resolved_settings.DOCMOST_CONTRACT_VERSION
         return page
 
-    async def ensure_document_contract() -> None:
-        if resolved_settings.DOCMOST_CONTRACT_VERSION != DOCUMENT_CONTRACT_VERSION:
+    async def ensure_document_contract() -> str:
+        configured = resolved_settings.DOCMOST_CONTRACT_VERSION
+        if configured not in SUPPORTED_CONTRACTS:
             raise DocmostConnectError(
                 "DOCMOST_CONTRACT_CHANGED",
                 "Gateway document validator does not match the configured Docmost contract",
@@ -547,16 +537,17 @@ def create_app(
         current = None
         if isinstance(version_data, dict):
             current = version_data.get("currentVersion") or version_data.get("version")
-        if current != DOCUMENT_CONTRACT_VERSION:
+        if current != configured:
             raise DocmostConnectError(
                 "DOCMOST_CONTRACT_CHANGED",
                 "Docmost version does not match the verified JSON document contract",
                 status_code=503,
                 details={
-                    "expected_version": DOCUMENT_CONTRACT_VERSION,
+                    "expected_version": configured,
                     "actual_version": current,
                 },
             )
+        return configured
 
     @app.get("/v1/pages/{page_id}", dependencies=protected)
     async def get_page(page_id: str, request: Request):
@@ -635,11 +626,11 @@ def create_app(
                 "node_count": validation.node_count,
                 "missing_id_paths": list(validation.missing_id_paths),
                 "compatible": True,
-                "compatibility_scope": f"docmost-{DOCUMENT_CONTRACT_VERSION}-gateway-contract",
+                "compatibility_scope": f"docmost-{resolved_settings.DOCMOST_CONTRACT_VERSION}-gateway-contract",
                 "structurally_valid": True,
                 "validation_level": "structural",
                 "upstream_schema_validation": "on_write",
-                "document_contract_version": DOCUMENT_CONTRACT_VERSION,
+                "document_contract_version": resolved_settings.DOCMOST_CONTRACT_VERSION,
             },
             request,
         )
@@ -946,6 +937,7 @@ def create_app(
                         "updated_at": current.get("updatedAt"),
                     },
                 )
+            validate_document(current["content"])
             validation = validate_document(payload.content, assign_missing_ids=True)
             await upstream.update_page_json(payload.page_id, content=validation.content)
             saved = await checked_json_page(payload.page_id)

@@ -17,7 +17,7 @@ from . import __version__, batch
 from .config import McpHttpSettings, get_mcp_http_settings, get_mcp_settings
 from .gateway_client import GatewayClient
 from .markdown_selection import select_markdown
-from .prosemirror import DOCUMENT_CONTRACT_VERSION, MAX_DOCUMENT_BYTES
+from .prosemirror import MAX_DOCUMENT_BYTES, SUPPORTED_CONTRACTS
 
 logger = logging.getLogger("docmost_connect.mcp")
 _MCP_INSTRUCTIONS = (
@@ -754,7 +754,7 @@ _TOOLS = (
 
 def create_mcp(**kwargs: Any) -> MCPServer:
     description = (
-        f"Docmost Connect {__version__} for Docmost Community {DOCUMENT_CONTRACT_VERSION}. "
+        f"Docmost Connect {__version__} for Docmost Community {' or '.join(SUPPORTED_CONTRACTS)}. "
         f"{len(_TOOLS)} tools for search, page editing, history, comments, labels and attachments."
     )
     server = MCPServer(
