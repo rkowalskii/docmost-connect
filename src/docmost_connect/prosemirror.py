@@ -21,8 +21,8 @@ MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 MAX_DOCUMENT_DEPTH = 128
 MAX_DOCUMENT_NODES = 100_000
 
-# Shared subset of the verified Docmost editor schemas. Keeping this allow-list at the gateway boundary prevents
-# arbitrary extension payloads from silently entering a page document.
+# Shared subset of the verified Docmost editor schemas. Reject unknown
+# extensions before they can silently enter a page document.
 NODE_TYPES = frozenset(
     {
         "doc",

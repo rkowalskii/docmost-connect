@@ -51,7 +51,12 @@ async def run():
                 "content": [
                     {
                         "type": "paragraph",
-                        "attrs": {"id": "abcdefghijkl", "indent": 1, "textAlign": "center"},
+                        "attrs": {
+                            "id": "abcdefghijkl",
+                            "dir": "auto",
+                            "indent": 1,
+                            "textAlign": "center",
+                        },
                         "content": [{"type": "text", "text": "First"}],
                     }
                 ],
@@ -79,6 +84,20 @@ async def run():
             assert stale.status_code == 409
             markdown = await client.get_page(page_id, format="markdown")
             assert "Second" in markdown["content"]
+
+            # Yjs materializes the default direction. Never hide a hash mismatch.
+            update["expected_content_sha256"] = result["content_sha256"]
+            paragraph = update["content"]["content"][0]
+            del paragraph["attrs"]["dir"]
+            paragraph["content"][0]["text"] = "Third"
+            normalized = await gateway.post("/v1/pages/update-json", json=update)
+            normalized.raise_for_status()
+            actual = normalized.json()["data"]
+            assert actual["verified"] is False
+            paragraph["attrs"]["dir"] = "auto"
+            assert actual["page"]["content"] == update["content"]
+            reread = await gateway.get(f"/v1/pages/{page_id}")
+            assert reread.json()["data"]["content_sha256"] == actual["content_sha256"]
 
 
 if __name__ == "__main__":

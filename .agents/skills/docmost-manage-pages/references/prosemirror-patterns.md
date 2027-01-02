@@ -1,8 +1,8 @@
 # Каталог ProseMirror-паттернов
 
 Машиночитаемый каталог находится в
-[`prosemirror-patterns.json`](prosemirror-patterns.json). Он привязан к контракту Docmost
-`0.98.2`: каждый паттерн содержит полный документ `document`, пригодный для
+[`prosemirror-patterns.json`](prosemirror-patterns.json). Он описывает общее подмножество схем Docmost
+`0.98.2` и `0.99.0`: каждый паттерн содержит полный документ `document`, пригодный для
 `docmost_validate_page_json`. Каталог покрывает все поддерживаемые типы nodes и marks и
 содержит две готовые композиции: проектный бриф и статусный отчёт.
 

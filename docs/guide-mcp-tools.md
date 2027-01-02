@@ -66,7 +66,7 @@
 | `docmost_list_pages` | Получить корневые страницы или прямых детей, используя `space_id` и при необходимости `parent_page_id`. |
 | `docmost_list_recent_pages` | Найти недавние страницы пользователя сервиса. |
 | `docmost_search_pages` | Искать по тексту; использует `limit` и `offset`, не cursor. |
-| `docmost_get_page`, `docmost_get_page_markdown` | Читать страницу в ProseMirror JSON или Markdown. Для обычной работы предпочтителен Markdown-вариант. JSON-ответ содержит `content_sha256` и контракт документа `0.98.2`. |
+| `docmost_get_page`, `docmost_get_page_markdown` | Читать страницу в ProseMirror JSON или Markdown. Для обычной работы предпочтителен Markdown-вариант. JSON-ответ содержит `content_sha256` и контракт документа `0.98.2` или `0.99.0` ([ограничения записи](releases/0.17.0.md)). |
 | `docmost_get_page_breadcrumbs` | Показать путь к странице без обхода всего дерева. |
 | `docmost_validate_page_json` | Проверить ProseMirror JSON без записи: структуру, размер, число узлов и обязательные ID. |
 

@@ -1,6 +1,6 @@
 # Запуск Docmost Connect
 
-Понадобятся Docker Compose v2, Docmost Community 0.98.2, отдельная учётная
+Понадобятся Docker Compose v2, Docmost Community 0.98.2 или 0.99.0, отдельная учётная
 запись с доступом к тестовому пространству и HTTPS-прокси.
 
 [Как организовать работу агента и индекс базы](agent-workspace.md)
@@ -10,7 +10,7 @@
 Из корня репозитория выполните
 
 ```sh
-docker build -t docmost-connect:0.16.1 .
+docker build -t docmost-connect:0.17.0 .
 cd deploy
 umask 077
 cp .env.example .env
@@ -18,8 +18,9 @@ cp env/api.env.example env/api.env
 cp env/mcp.env.example env/mcp.env
 ```
 
+Укажите точную версию Docmost в `DOCMOST_CONTRACT_VERSION` в `env/api.env`.
 Копируйте примеры только при первой установке. Существующую конфигурацию
-обновляйте по [инструкции миграции](releases/0.16.1.md).
+обновляйте по [инструкции миграции](releases/0.17.0.md).
 
 ## 2. Настройте окружение
 

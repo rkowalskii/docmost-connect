@@ -25,7 +25,7 @@ instances for different trust boundaries. Expose only the TLS reverse proxy.
 
 ## Quick start
 
-Use Docmost Community **0.98.2**, Docker Compose v2 and a dedicated account with
+Use Docmost Community **0.98.2** or **0.99.0**, Docker Compose v2 and a dedicated account with
 access to a disposable space. Create the configuration once on a new installation.
 
 ```sh
@@ -37,9 +37,13 @@ cp env/mcp.env.example env/mcp.env
 ```
 
 1. In `.env`, set the existing Docker networks for Docmost and your proxy. Set
-   `DOCMOST_CONNECT_IMAGE=ghcr.io/rkowalskii/docmost-connect:0.16.1`.
-   For a local build run `docker build -t docmost-connect:0.16.1 ..` and keep the example image.
-2. Set the reachable Docmost URL and account in `env/api.env`. Generate a random
+   `DOCMOST_CONNECT_IMAGE=ghcr.io/rkowalskii/docmost-connect:0.17.0`.
+   For a local build run `docker build -t docmost-connect:0.17.0 ..` and keep the example image.
+2. Set `DOCMOST_CONTRACT_VERSION` in `env/api.env` to the exact server version
+   (default `0.98.2`). Mismatches block readiness and JSON operations with HTTP 503.
+   Pages containing HTML or cloud storage blocks can be read as JSON. JSON edits
+   are blocked to prevent data loss. Avoid replacing such pages via Markdown.
+   Set the reachable Docmost URL and account in `env/api.env`. Generate a random
    gateway token of at least 32 bytes and set the same value in both service files.
 3. Generate an independent client token. Set `MCP_CLIENT_TOKEN_HASHES` in `env/mcp.env`
    to a JSON object mapping client names to lowercase SHA-256 hex digests of the
