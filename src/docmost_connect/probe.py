@@ -6,6 +6,7 @@ from typing import Any
 
 from .config import get_settings
 from .docmost_client import DocmostClient
+from .prosemirror import SUPPORTED_CONTRACTS
 
 
 async def probe() -> dict[str, Any]:
@@ -25,7 +26,10 @@ async def probe() -> dict[str, Any]:
         version = await client.version()
         if isinstance(version, dict):
             result["docmost_version"] = version.get("currentVersion") or version.get("version")
-        if result["docmost_version"] != settings.DOCMOST_CONTRACT_VERSION:
+        if (
+            settings.DOCMOST_CONTRACT_VERSION not in SUPPORTED_CONTRACTS
+            or result["docmost_version"] != settings.DOCMOST_CONTRACT_VERSION
+        ):
             raise RuntimeError("Docmost version does not match the verified contract")
         await client.current_user()
         result["auth"] = "ok"

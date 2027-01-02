@@ -23,6 +23,12 @@ jobs:
         if: matrix.python == '3.12'
         run: docker build --build-arg REVISION="$GITHUB_SHA" -t docmost-connect:ci .
   integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        docmost: ['0.98.2', '0.99.0']
+    env:
+      DOCMOST_CONTRACT_VERSION: ${{ matrix.docmost }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

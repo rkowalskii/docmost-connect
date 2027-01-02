@@ -911,9 +911,9 @@ async def test_extension_routes(name, params, path, expected):
 
 async def test_readiness_catches_stale_validator_even_if_env_matches_server():
     fake = upstream()
-    fake.version.return_value = {"currentVersion": "0.99.0"}
+    fake.version.return_value = {"currentVersion": "0.99.1"}
     config = settings()
-    config.DOCMOST_CONTRACT_VERSION = "0.99.0"
+    config.DOCMOST_CONTRACT_VERSION = "0.99.1"
     app = create_app(settings=config, docmost_client=fake)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app),
@@ -924,7 +924,7 @@ async def test_readiness_catches_stale_validator_even_if_env_matches_server():
         result = await client.post("/v1/tools/check_compatibility")
         assert result.json()["data"] == {
             "compatible": False,
-            "actual": "0.99.0",
-            "configured": "0.99.0",
-            "expected": "0.98.2",
+            "actual": "0.99.1",
+            "configured": "0.99.1",
+            "expected": None,
         }

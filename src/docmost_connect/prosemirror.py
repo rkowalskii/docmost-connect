@@ -15,13 +15,13 @@ import string
 from dataclasses import dataclass
 from typing import Any
 
-DOCUMENT_CONTRACT_VERSION = "0.98.2"
+DOCUMENT_CONTRACT_VERSION = "0.99.0"
+SUPPORTED_CONTRACTS = ("0.98.2", DOCUMENT_CONTRACT_VERSION)
 MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 MAX_DOCUMENT_DEPTH = 128
 MAX_DOCUMENT_NODES = 100_000
 
-# These are the node and mark names exposed by Docmost 0.97's tiptap
-# extensions. Keeping this allow-list at the gateway boundary prevents
+# Shared subset of the verified Docmost editor schemas. Keeping this allow-list at the gateway boundary prevents
 # arbitrary extension payloads from silently entering a page document.
 NODE_TYPES = frozenset(
     {
@@ -99,7 +99,7 @@ MARK_TYPES = frozenset(
 ID_NODE_TYPES = frozenset({"paragraph", "heading", "tab", "transclusionSource"})
 _ID_ALPHABET = string.ascii_lowercase
 
-# Attribute names from the schema built by Docmost 0.98.2's collaboration.util.
+# Attribute names from the schema built by Docmost 0.98.2 and 0.99.0's collaboration.util.
 # Values are preserved verbatim; rejecting unknown names prevents ProseMirror
 # from silently dropping them during Node.fromJSON()/toJSON().
 NODE_ATTRIBUTES: dict[str, frozenset[str]] = {node_type: frozenset() for node_type in NODE_TYPES}

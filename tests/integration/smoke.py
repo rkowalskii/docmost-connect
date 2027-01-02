@@ -7,7 +7,7 @@ import httpx
 
 from docmost_connect.config import Settings
 from docmost_connect.docmost_client import DocmostClient
-from docmost_connect.prosemirror import DOCUMENT_CONTRACT_VERSION
+from docmost_connect.gateway import create_app
 
 
 async def run():
@@ -33,15 +33,45 @@ async def run():
         GATEWAY_API_TOKEN=secrets.token_hex(32),
     )
     async with DocmostClient(config) as client:
-        assert (await client.version())["currentVersion"] == DOCUMENT_CONTRACT_VERSION
+        assert (await client.version())["currentVersion"] == config.DOCMOST_CONTRACT_VERSION
         space = (await client.list_spaces())["items"][0]
-        page = await client.create_page_json(
-            space_id=space["id"],
-            parent_page_id=None,
-            title="Example",
-            content={"type": "doc", "content": [{"type": "paragraph"}]},
-        )
-        assert (await client.get_page(page["id"]))["content"]["type"] == "doc"
+        app = create_app(settings=config, docmost_client=client)
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://gateway",
+            headers={"Authorization": f"Bearer {config.GATEWAY_API_TOKEN.get_secret_value()}"},
+        ) as gateway:
+            version = config.DOCMOST_CONTRACT_VERSION
+            ready = await gateway.get("/health/ready")
+            assert ready.json()["data"]["docmost_version"] == version
+            check = await gateway.post("/v1/tools/check_compatibility")
+            assert check.json()["data"]["compatible"] is True
+            document = {
+                "type": "doc",
+                "content": [{"type": "paragraph", "content": [{"type": "text", "text": "First"}]}],
+            }
+            created = await gateway.post(
+                "/v1/drafts/json",
+                json={"space_id": space["id"], "title": "Example", "content": document},
+            )
+            created.raise_for_status()
+            page = created.json()["data"]["page"]
+            assert page["document_contract_version"] == version
+            assert page["content"]["content"][0]["content"][0]["text"] == "First"
+            page_id = page["id"]
+            page["content"]["content"][0]["content"][0]["text"] = "Second"
+            update = {
+                "page_id": page_id,
+                "expected_content_sha256": page["content_sha256"],
+                "content": page["content"],
+            }
+            saved = await gateway.post("/v1/pages/update-json", json=update)
+            saved.raise_for_status()
+            assert saved.json()["data"]["verified"] is True
+            stale = await gateway.post("/v1/pages/update-json", json=update)
+            assert stale.status_code == 409
+            markdown = await client.get_page(page_id, format="markdown")
+            assert "Second" in markdown["content"]
 
 
 if __name__ == "__main__":
