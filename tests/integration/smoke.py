@@ -48,7 +48,13 @@ async def run():
             assert check.json()["data"]["compatible"] is True
             document = {
                 "type": "doc",
-                "content": [{"type": "paragraph", "content": [{"type": "text", "text": "First"}]}],
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "attrs": {"id": "abcdefghijkl", "indent": 1, "textAlign": "center"},
+                        "content": [{"type": "text", "text": "First"}],
+                    }
+                ],
             }
             created = await gateway.post(
                 "/v1/drafts/json",
@@ -67,7 +73,8 @@ async def run():
             }
             saved = await gateway.post("/v1/pages/update-json", json=update)
             saved.raise_for_status()
-            assert saved.json()["data"]["verified"] is True
+            result = saved.json()["data"]
+            assert result["verified"] is True, (page["content"], result["page"]["content"])
             stale = await gateway.post("/v1/pages/update-json", json=update)
             assert stale.status_code == 409
             markdown = await client.get_page(page_id, format="markdown")

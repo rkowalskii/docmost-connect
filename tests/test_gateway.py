@@ -597,10 +597,19 @@ async def test_json_create_reads_back_and_reports_assigned_ids() -> None:
 
 
 @pytest.mark.asyncio
-async def test_json_routes_reject_a_different_live_docmost_contract() -> None:
+@pytest.mark.parametrize("configured,actual", [
+    ("0.98.2", "0.98.0"),
+    ("0.98.2", "0.99.0"),
+    ("0.99.0", "0.98.2"),
+    ("0.99.1", "0.99.1"),
+    ("0.99.0", None),
+])
+async def test_json_routes_reject_a_different_live_docmost_contract(configured, actual):
     fake = upstream()
-    fake.version.return_value = {"currentVersion": "0.98.0"}
-    app = create_app(settings=settings(), docmost_client=fake)
+    fake.version.return_value = {"currentVersion": actual}
+    config = settings()
+    config.DOCMOST_CONTRACT_VERSION = configured
+    app = create_app(settings=config, docmost_client=fake)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
@@ -928,3 +937,39 @@ async def test_readiness_catches_stale_validator_even_if_env_matches_server():
             "configured": "0.99.1",
             "expected": None,
         }
+
+
+@pytest.mark.parametrize("node", ["htmlBlock", "cloudFile", "cloudFolder"])
+async def test_new_editor_nodes_are_readable_but_protected_from_loss(node):
+    fake = upstream()
+    fake.version.return_value = {"currentVersion": "0.99.0"}
+    config = settings()
+    config.DOCMOST_CONTRACT_VERSION = "0.99.0"
+    app = create_app(settings=config, docmost_client=fake)
+    paragraph = {"type": "paragraph"}
+    source = {"type": "doc", "content": [{"type": node}, paragraph]}
+    fake.get_page.return_value = {"id": "page-1", "spaceId": SPACE_ID, "content": source}
+    replacement = {"type": "doc", "content": [paragraph]}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+        headers={"Authorization": f"Bearer {TOKEN}"},
+    ) as client:
+        read = await client.get("/v1/pages/page-1")
+        page = read.json()["data"]
+        assert page["content"] == source
+        assert page["document_contract_version"] == "0.99.0"
+        valid = await client.post("/v1/pages/validate-json", json={"content": replacement})
+        assert valid.json()["data"]["compatibility_scope"] == "docmost-0.99.0-gateway-contract"
+        invalid = await client.post("/v1/pages/validate-json", json={"content": source})
+        assert invalid.status_code == 422
+        base = {"page_id": "page-1", "expected_content_sha256": page["content_sha256"]}
+        update = await client.post(
+            "/v1/pages/update-json", json={**base, "content": replacement}
+        )
+        assert update.status_code == 422
+        edit = {"operation": "delete_block", "path": [0], "confirm": True}
+        patch = await client.post("/v1/pages/patch", json={**base, "edits": [edit]})
+        assert patch.status_code == 422
+        assert patch.json()["error"]["code"] == "INVALID_PAGE_PATCH"
+    fake.update_page_json.assert_not_awaited()
